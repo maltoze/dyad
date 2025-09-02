@@ -10,6 +10,7 @@ import { DragDropOverlay } from "./DragDropOverlay";
 import { FileAttachmentDropdown } from "./FileAttachmentDropdown";
 import { usePostHog } from "posthog-js/react";
 import { HomeSubmitOptions } from "@/pages/home";
+import { IpcClient } from "@/ipc/ipc_client";
 import { ChatInputControls } from "../ChatInputControls";
 import { LexicalChatInput } from "./LexicalChatInput";
 export function HomeChatInput({
@@ -38,7 +39,15 @@ export function HomeChatInput({
   } = useAttachments();
 
   // Custom submit function that wraps the provided onSubmit
-  const handleCustomSubmit = () => {
+  const handleCustomSubmit = async () => {
+    const token = await IpcClient.getInstance().getToken();
+    if (!token) {
+      IpcClient.getInstance().openExternalUrl(
+        `http://localhost:5174?platform=cline&originUrl=${encodeURIComponent("dyad://deployai-auth-return")}`,
+      );
+      return;
+    }
+
     if ((!inputValue.trim() && attachments.length === 0) || isStreaming) {
       return;
     }

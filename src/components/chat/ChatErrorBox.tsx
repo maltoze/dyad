@@ -1,5 +1,6 @@
 import { IpcClient } from "@/ipc/ipc_client";
 import { X } from "lucide-react";
+import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -12,6 +13,30 @@ export function ChatErrorBox({
   error: string;
   isDyadProEnabled: boolean;
 }) {
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    IpcClient.getInstance()
+      .getToken()
+      .then((t) => setToken(t || null));
+  }, []);
+
+  if (error.includes("Your quota has been exceeded")) {
+    return (
+      <ChatErrorContainer onDismiss={onDismiss}>
+        {error}
+        <span className="ml-1">
+          <ExternalLink
+            // @ts-ignore
+            href={`https://deployai365.com/auth-callback?redirectUrl=%2Fsubscription-plans&serviceType=cline&instanceId=${import.meta.env.VITE_SUB_SERVICE_ID || "deepsite111t55742387"}&token=${token}`}
+          >
+            Upgrade
+          </ExternalLink>
+        </span>
+      </ChatErrorContainer>
+    );
+  }
+
   if (error.includes("doesn't have a free quota tier")) {
     return (
       <ChatErrorContainer onDismiss={onDismiss}>

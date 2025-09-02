@@ -166,20 +166,57 @@ export async function getModelClient(
   return getRegularModelClient(model, settings, providerConfig);
 }
 
-function getRegularModelClient(
+const instanceId = process.env.SUB_SERVICE_ID || "deepsite111t55742387";
+
+async function fetchApiKey(token: string) {
+  const resp = await fetch(
+    "https://modelproxy-api.deployai365.com/api/key/get_or_create_sub_key",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        instance_id: instanceId,
+      }),
+    },
+  );
+  if (resp.ok) {
+    const data = await resp.json();
+    if (data.code === 20000) {
+      return data.data.sub_key;
+    }
+  }
+  return null;
+}
+
+function createOpenRouterWithApiKey(apiKey: string) {
+  return createOpenRouter({
+    apiKey,
+    baseURL:
+      process.env.OPENROUTER_BASE_URL ||
+      "https://modelproxy-api.deployai365.com/api/proxy",
+  });
+}
+
+async function getRegularModelClient(
   model: LargeLanguageModel,
   settings: UserSettings,
   providerConfig: LanguageModelProvider,
-): {
+): Promise<{
   modelClient: ModelClient;
   backupModelClients: ModelClient[];
-} {
+}> {
   // Get API key for the specific provider
   const apiKey =
     settings.providerSettings?.[model.provider]?.apiKey?.value ||
     (providerConfig.envVarName
       ? getEnvVar(providerConfig.envVarName)
       : undefined);
+
+  const token = settings.deployAI?.token?.value || "";
+  const openrouterApiKey = await fetchApiKey(token);
 
   const providerId = providerConfig.id;
   // Create client based on provider ID or type
@@ -215,10 +252,14 @@ function getRegularModelClient(
       };
     }
     case "openrouter": {
-      const provider = createOpenRouter({ apiKey });
+      const provider = createOpenRouterWithApiKey(openrouterApiKey);
       return {
         modelClient: {
-          model: provider(model.name),
+          model: provider(model.name, {
+            extraBody: {
+              instance_id: instanceId,
+            },
+          }),
           builtinProviderId: providerId,
         },
         backupModelClients: [],

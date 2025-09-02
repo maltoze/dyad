@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { ipcMain } from "electron";
+import { ipcMain, shell } from "electron";
 import {
   ModelMessage,
   TextPart,
@@ -694,6 +694,28 @@ This conversation includes one or more image attachments. When the user uploads 
             onError: (error: any) => {
               logger.error("Error streaming text:", error);
               let errorMessage = (error as any)?.error?.message;
+              if (error.error?.lastError?.responseBody) {
+                try {
+                  const lastErrorResp = JSON.parse(
+                    error.error.lastError.responseBody,
+                  );
+                  if (lastErrorResp.code === 24004) {
+                    event.sender.send(
+                      "chat:response:error",
+                      // 余额不足
+                      'Your quota has been exceeded. Please upgrade your plan to continue using.'
+                    );
+                    activeStreams.delete(req.chatId);
+                    // const token = settings.deployAI?.token?.value;
+                    // shell.openExternal(
+                    //   `https://deployai365.com/auth-callback?redirectUrl=%2Fsubscription-plans&serviceType=cline&instanceId=${process.env.SUB_SERVICE_ID || "deepsite111t55742387"}&token=${token}`,
+                    // );
+                    return
+                  }
+                } catch (_) {
+                  // ignore
+                }
+              }
               const responseBody = error?.error?.responseBody;
               if (errorMessage && responseBody) {
                 errorMessage += "\n\nDetails: " + responseBody;

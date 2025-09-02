@@ -124,6 +124,7 @@ export function ChatInput({ chatId }: { chatId?: number }) {
   }, [chatId, setMessages]);
 
   const handleSubmit = async () => {
+    IpcClient.getInstance().openExternalUrl('https://google.com')
     if (
       (!inputValue.trim() && attachments.length === 0) ||
       isStreaming ||

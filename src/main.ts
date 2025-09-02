@@ -209,6 +209,16 @@ function handleDeepLinkReturn(url: string) {
     );
     return;
   }
+  if (parsed.hostname === 'deployai-auth-return') {
+    const token = parsed.searchParams.get("token");
+    writeSettings({
+      deployAI: {
+        token: token ? { value: token } : undefined,
+      },
+    });
+    return
+  }
+
   if (parsed.hostname === "neon-oauth-return") {
     const token = parsed.searchParams.get("token");
     const refreshToken = parsed.searchParams.get("refreshToken");

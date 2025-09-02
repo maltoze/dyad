@@ -119,6 +119,7 @@ const validInvokeChannels = [
   // We can't detect with IS_TEST_BUILD in the preload script because
   // it's a separate process from the main process.
   "supabase:fake-connect-and-set-project",
+  "get-token"
 ];
 
 // Add valid receive channels

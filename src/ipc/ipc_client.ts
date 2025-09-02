@@ -1164,4 +1164,8 @@ export class IpcClient {
   public cancelHelpChat(sessionId: string): void {
     this.ipcRenderer.invoke("help:chat:cancel", sessionId).catch(() => {});
   }
+
+  public async getToken(): Promise<string> {
+    return this.ipcRenderer.invoke("get-token");
+  }
 }

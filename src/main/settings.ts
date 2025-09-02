@@ -49,6 +49,18 @@ export function readSettings(): UserSettings {
       ...DEFAULT_SETTINGS,
       ...rawSettings,
     };
+    const deployAI = combinedSettings.deployAI;
+    if (deployAI) {
+      if (deployAI.token) {
+        const encryptionType = deployAI.token.encryptionType;
+        if (encryptionType) {
+          deployAI.token = {
+            value: decrypt(deployAI.token),
+            encryptionType,
+          };
+        }
+      }
+    }
     const supabase = combinedSettings.supabase;
     if (supabase) {
       if (supabase.refreshToken) {
@@ -131,6 +143,11 @@ export function writeSettings(settings: Partial<UserSettings>): void {
     const filePath = getSettingsFilePath();
     const currentSettings = readSettings();
     const newSettings = { ...currentSettings, ...settings };
+    if (newSettings.deployAI) {
+      if (newSettings.deployAI.token) {
+        newSettings.deployAI.token = encrypt(newSettings.deployAI.token.value);
+      }
+    }
     if (newSettings.githubAccessToken) {
       newSettings.githubAccessToken = encrypt(
         newSettings.githubAccessToken.value,
